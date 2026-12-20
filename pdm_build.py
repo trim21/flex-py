@@ -56,6 +56,8 @@ def _zig_target_for_arch(arch: str) -> tuple[str, str] | tuple[None, None]:
         return "s390x-linux-musl", "s390x"
     if arch in {"ppc64le"}:
         return "powerpc64le-linux-musl", "ppc64le"
+    if arch in {"riscv64"}:
+        return "riscv64-linux-musl", "riscv64"
 
     # if arch in {"armv7l", "armv7"}:
     #     return "arm-linux-musleabi", "armv7l"
@@ -82,6 +84,12 @@ def _default_linux_plat_name() -> list[str] | None:
             "manylinux_2_5_{0}",
             "manylinux1_{0}",
             "musllinux_1_1_{0}",
+        ]
+    elif PYPI_ARCH == "riscv64":
+        templates = [
+            "manylinux_2_31_{0}",
+            "manylinux_2_39_{0}",
+            "musllinux_1_2_{0}",
         ]
     else:
         templates = [

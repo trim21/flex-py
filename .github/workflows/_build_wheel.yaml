@@ -50,6 +50,9 @@ jobs:
           - runner: ubuntu-24.04-arm
             arch: aarch64
             skip: '*musllinux*'
+          - runner: ubuntu-24.04
+            arch: riscv64
+            skip: '*musllinux*'
     steps:
       - name: Download sdist artifact
         uses: actions/download-artifact@v8
