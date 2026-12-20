@@ -155,8 +155,12 @@ def build_tar(
     if not configure.exists():
         raise RuntimeError(f"Missing configure script for {NAME}")
 
+    config_args = list(CONFIG_ARGS)
+    if PYPI_ARCH == "riscv64":
+        config_args.append("--build=riscv64-unknown-linux-gnu")
+
     _run_cmd(
-        ["bash", "./configure", f"--prefix={output}", *CONFIG_ARGS],
+        ["bash", "./configure", f"--prefix={output}", *config_args],
         cwd=src_root,
         env=env,
     )
