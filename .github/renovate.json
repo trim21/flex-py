@@ -13,5 +13,24 @@
   },
   "poetry": {
     "enabled": false
-  }
+  },
+  "customManagers": [
+    {
+      "customType": "jsonata",
+      "managerFilePatterns": ["**/flex.json"],
+      "fileFormat": "json",
+      "matchStrings": ["[{'currentValue': version}]"],
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "depNameTemplate": "westes/flex",
+      "packageNameTemplate": "westes/flex",
+      "datasourceTemplate": "github-releases",
+      "labels": ["dependencies"]
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["westes/flex"],
+      "schedule": ["at any time"]
+    }
+  ]
 }

@@ -5,6 +5,6 @@ tasks:
     cmds:
       - rm dist -rf
       - uv build --sdist .
-      - uv build --wheel dist/flex_bin-2.6.4.0.tar.gz
+      - uv build --wheel dist/flex_bin-*.tar.gz
       - rm dist -rf
       - uv build --wheel .

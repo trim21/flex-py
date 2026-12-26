@@ -33,7 +33,7 @@ Issues = "https://github.com/trim21/flex-py/issues"
 
 [tool.pdm.build]
 is-purelib = false
-source-includes = ["pdm_build.py", "flex-*.tar.gz"]
+source-includes = ["pdm_build.py", "flex.json", "flex-*.tar.gz"]
 includes = ["LICENSE"]
 excludes = [
   "build/**",
