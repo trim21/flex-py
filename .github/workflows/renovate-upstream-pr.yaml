@@ -27,43 +27,49 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.ref }}
           fetch-depth: 0
-
-      # Keep the renovate commit on top of base so the derived branch carries the version bump.
-      - name: Take over the renovate commit
-        env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          git fetch --no-tags origin "$HEAD_REF"
-          git reset --hard FETCH_HEAD
 
       - uses: astral-sh/setup-uv@v10.4.2
 
-      - name: Sync project version and lockfile
+      - name: Build clean derived branch and force-push
+        id: branch
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          TITLE: ${{ github.event.pull_request.title }}
         run: |
+          set -euo pipefail
+          git fetch --no-tags origin "$HEAD_REF"
+          DERIVED_BRANCH="ci-renovatebot-${HEAD_REF#renovate/}"
+          git checkout -B "$DERIVED_BRANCH" FETCH_HEAD
+
           python3 scripts/sync_version.py --reset-build
           uv lock
 
-      - name: Derive pull request branch
-        id: branch
-        env:
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: echo "name=ci-renovatebot-${HEAD_REF#renovate/}" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add pyproject.toml uv.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "$TITLE"
+          fi
+          git push --force origin "HEAD:refs/heads/$DERIVED_BRANCH"
+          echo "name=$DERIVED_BRANCH" >> "$GITHUB_OUTPUT"
 
-      - name: Create pull request
-        uses: peter-evans/create-pull-request@v8.1.4
-        with:
-          token: ${{ github.token }}
-          branch: ${{ steps.branch.outputs.name }}
-          base: ${{ github.event.pull_request.base.ref }}
-          delete-branch: true
-          title: ${{ github.event.pull_request.title }}
-          commit-message: ${{ github.event.pull_request.title }}
-          labels: |
-            dependencies
-            ci:auto-merge
-          body: |
-            Derived from ${{ github.event.pull_request.html_url }}, with `pyproject.toml` version updated and build number reset to 0.
+      - name: Create or update derived pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DERIVED_BRANCH: ${{ steps.branch.outputs.name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: |
+            Derived from ${{ github.event.pull_request.html_url }}, rebuilt cleanly from its latest commit with `pyproject.toml` build number reset to 0.
 
             This PR is opened with `GITHUB_TOKEN`, so CI workflows are not triggered automatically. Close and reopen this PR on GitHub to run CI; Mergify then merges it once checks pass.
+        run: |
+          set -euo pipefail
+          NUMBER=$(gh pr list --repo "${{ github.repository }}" --state open --head "$DERIVED_BRANCH" --base "$BASE_REF" --json number --jq '.[0].number // empty')
+          if [ -z "$NUMBER" ]; then
+            gh pr create --repo "${{ github.repository }}" --base "$BASE_REF" --head "$DERIVED_BRANCH" --title "$TITLE" --body "$BODY" --label dependencies --label ci:auto-merge
+          else
+            gh pr edit "$NUMBER" --repo "${{ github.repository }}" --title "$TITLE" --body "$BODY" --add-label dependencies --add-label ci:auto-merge
+          fi
