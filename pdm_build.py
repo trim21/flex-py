@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import platform
 import shlex
@@ -13,14 +14,15 @@ from typing import Any
 import requests
 from pdm.backend.hooks import Context
 
+PROJECT_ROOT = Path(__file__).resolve().parent
 NAME = "flex"
-VERSION = "2.6.4"
+VERSION = json.loads((PROJECT_ROOT / "flex.json").read_text(encoding="utf-8"))[
+    "version"
+]
 TARBALL_URL = (
     f"https://github.com/westes/flex/releases/download/v{VERSION}/flex-{VERSION}.tar.gz"
 )
 TARBALL_NAME = f"{NAME}-{VERSION}.tar.gz"
-
-PROJECT_ROOT = Path(__file__).resolve().parent
 TARGET_PREFIX = "prefix"
 CONFIG_ARGS = [
     # `-Wno-implicit-function-declaration` keeps clang>=16 (shipped with zig

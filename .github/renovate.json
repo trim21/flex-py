@@ -13,5 +13,37 @@
   },
   "poetry": {
     "enabled": false
-  }
+  },
+  "customManagers": [
+    {
+      "customType": "jsonata",
+      "managerFilePatterns": ["**/flex.json"],
+      "fileFormat": "json",
+      "matchStrings": ["[{'currentValue': version}]"],
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "depNameTemplate": "westes/flex",
+      "packageNameTemplate": "westes/flex",
+      "datasourceTemplate": "github-releases",
+      "groupName": "flex upstream"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["**/pyproject.toml"],
+      "matchStrings": [
+        "(?m)^version = \"(?<currentValue>\\d+\\.\\d+\\.\\d+)(?:\\.\\d+)?\""
+      ],
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "depNameTemplate": "westes/flex",
+      "packageNameTemplate": "westes/flex",
+      "datasourceTemplate": "github-releases",
+      "groupName": "flex upstream"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": ["westes/flex"],
+      "groupName": "flex upstream",
+      "schedule": ["at any time"]
+    }
+  ]
 }
