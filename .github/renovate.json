@@ -23,7 +23,8 @@
       "extractVersionTemplate": "^v(?<version>.+)$",
       "depNameTemplate": "westes/flex",
       "packageNameTemplate": "westes/flex",
-      "datasourceTemplate": "github-releases"
+      "datasourceTemplate": "github-releases",
+      "labels": ["dependencies"]
     }
   ],
   "packageRules": [
