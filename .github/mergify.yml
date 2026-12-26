@@ -26,6 +26,8 @@ pull_request_rules:
           and:
             - 'head*=renovate/lockfile-maintenance-*'
             - 'created-at>24h ago'
+      - not:
+          - 'head*=renovate/flex-upstream*'
       - check-success=build-checks
       - check-success=pre-commit
     actions:

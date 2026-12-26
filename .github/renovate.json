@@ -23,13 +23,13 @@
       "extractVersionTemplate": "^v(?<version>.+)$",
       "depNameTemplate": "westes/flex",
       "packageNameTemplate": "westes/flex",
-      "datasourceTemplate": "github-releases",
-      "labels": ["dependencies"]
+      "datasourceTemplate": "github-releases"
     }
   ],
   "packageRules": [
     {
       "matchPackageNames": ["westes/flex"],
+      "groupName": "flex-upstream",
       "schedule": ["at any time"]
     }
   ]
