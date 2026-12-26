@@ -54,7 +54,7 @@ jobs:
       - name: Create pull request
         uses: peter-evans/create-pull-request@v8.1.4
         with:
-          token: ${{ secrets.PAT }}
+          token: ${{ github.token }}
           branch: ${{ steps.branch.outputs.name }}
           base: ${{ github.event.pull_request.base.ref }}
           delete-branch: true
@@ -66,4 +66,4 @@ jobs:
           body: |
             Derived from ${{ github.event.pull_request.html_url }}, with `pyproject.toml` version updated and build number reset to 0.
 
-            Merges automatically once CI passes. Renovate will close its own PR once `flex.json` lands on master.
+            This PR is opened with `GITHUB_TOKEN`, so CI workflows are not triggered automatically. Close and reopen this PR on GitHub to run CI; Mergify then merges it once checks pass.
