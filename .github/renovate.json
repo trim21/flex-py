@@ -29,7 +29,10 @@
   "packageRules": [
     {
       "matchPackageNames": ["westes/flex"],
-      "groupName": "flex-upstream",
+      "branchTopic": "flex-upstream-{{{newMajor}}}{{#if separateMinorPatch}}{{#if isPatch}}.{{{newMinor}}}{{/if}}{{/if}}.x",
+      "separateMajorMinor": true,
+      "separateMinorPatch": true,
+      "separateMultipleMajor": true,
       "schedule": ["at any time"]
     }
   ]
