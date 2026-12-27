@@ -22,27 +22,33 @@ permissions:
 
 jobs:
   prepare-release-pr:
-    if: startsWith(github.head_ref, 'renovate/flex-upstream') && github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'renovate/flex-upstream')
     runs-on: ubuntu-26.04
+    env:
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
     steps:
-      - uses: actions/checkout@v7
+      - name: Checkout latest master branch
+        uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          ref: master
 
       - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Build clean derived branch and force-push
-        id: branch
         env:
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          GH_TOKEN: ${{ github.token }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
-          git fetch --no-tags origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF" "+refs/heads/$HEAD_REF:refs/remotes/origin/$HEAD_REF"
-          DERIVED_BRANCH="ci-renovatebot-${HEAD_REF#renovate/}"
-          git checkout -B "$DERIVED_BRANCH" "origin/$BASE_REF"
-          git checkout "origin/$HEAD_REF" -- flex.json
+          BRANCH="ci-renovatebot-${HEAD_REF#renovate/}"
+
+          gh api \
+            -H "Accept: application/vnd.github.raw+json" \
+            "repos/${{ github.repository }}/contents/flex.json?ref=${{ github.event.pull_request.head.sha }}" \
+            > flex.json
 
           python3 scripts/sync_version.py --reset-build
           uv lock
@@ -53,24 +59,22 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "$TITLE"
           fi
-          git push --force origin "HEAD:refs/heads/$DERIVED_BRANCH"
-          echo "name=$DERIVED_BRANCH" >> "$GITHUB_OUTPUT"
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          echo "BRANCH=$BRANCH" >> "$GITHUB_ENV"
 
       - name: Create or update derived pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          DERIVED_BRANCH: ${{ steps.branch.outputs.name }}
-          BASE_REF: ${{ github.event.pull_request.base.ref }}
           TITLE: ${{ github.event.pull_request.title }}
           BODY: |
-            Derived from ${{ github.event.pull_request.html_url }}, rebuilt from latest `${{ github.event.pull_request.base.ref }}` plus its `flex.json` change, with `pyproject.toml` build number reset to 0.
+            Derived from ${{ github.event.pull_request.html_url }}, rebuilt from latest master plus its `flex.json` change, with `pyproject.toml` build number reset to 0.
 
             This PR is opened with `GITHUB_TOKEN`, so CI workflows are not triggered automatically. Close and reopen this PR on GitHub to run CI; Mergify then merges it once checks pass.
         run: |
           set -euo pipefail
-          NUMBER=$(gh pr list --repo "${{ github.repository }}" --state open --head "$DERIVED_BRANCH" --base "$BASE_REF" --json number --jq '.[0].number // empty')
+          NUMBER=$(gh pr list --repo "${{ github.repository }}" --state open --head "$BRANCH" --base master --json number --jq '.[0].number // empty')
           if [ -z "$NUMBER" ]; then
-            gh pr create --repo "${{ github.repository }}" --base "$BASE_REF" --head "$DERIVED_BRANCH" --title "$TITLE" --body "$BODY" --label dependencies --label ci:auto-merge
+            gh pr create --repo "${{ github.repository }}" --base master --head "$BRANCH" --title "$TITLE" --body "$BODY" --label dependencies --label ci:auto-merge
           else
             gh pr edit "$NUMBER" --repo "${{ github.repository }}" --title "$TITLE" --body "$BODY" --add-label dependencies --add-label ci:auto-merge
           fi
