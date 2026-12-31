@@ -83,7 +83,7 @@ jobs:
           "$RUNNER_TEMP/cibw-py/bin/pip" install --upgrade pip
           echo "path=$RUNNER_TEMP/cibw-py/bin/python" >> "$GITHUB_OUTPUT"
 
-      - uses: pypa/cibuildwheel@v4.3.5
+      - uses: pypa/cibuildwheel@v4.4.0
         with:
           package-dir: sdist
           python-path: ${{ steps.py.outputs.path }}
