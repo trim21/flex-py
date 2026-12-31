@@ -73,9 +73,20 @@ jobs:
       - name: Install the latest version of uv
         uses: astral-sh/setup-uv@v10.4.2
 
+      # cibuildwheel v4.4.0+ requires pip 26.1+, but RISC-V runners fall back
+      # to the system python whose pip is too old.
+      - name: Prepare Python with newer pip
+        id: py
+        if: matrix.arch == 'riscv64'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cibw-py"
+          "$RUNNER_TEMP/cibw-py/bin/pip" install --upgrade pip
+          echo "path=$RUNNER_TEMP/cibw-py/bin/python" >> "$GITHUB_OUTPUT"
+
       - uses: pypa/cibuildwheel@v4.3.5
         with:
           package-dir: sdist
+          python-path: ${{ steps.py.outputs.path }}
         env:
           CIBW_ARCHS: ${{ matrix.arch }}
           CIBW_ARCHS_MACOS: native
