@@ -60,10 +60,6 @@ jobs:
           name: wheels-sdist
           path: dist
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-        if: ${{ runner.os == 'Linux' }}
-
       - name: Extract sdist
         run: |
           mkdir -p sdist
