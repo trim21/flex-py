@@ -60,10 +60,6 @@ jobs:
           name: wheels-sdist
           path: dist
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v4
-        if: ${{ runner.os == 'Linux' }}
-
       - name: Extract sdist
         run: |
           mkdir -p sdist
@@ -73,9 +69,18 @@ jobs:
       - name: Install the latest version of uv
         uses: astral-sh/setup-uv@v10.4.2
 
-      - uses: pypa/cibuildwheel@v4.3.5
+      - uses: actions/setup-python@v7.1.0
+        id: py
+        if: matrix.arch == 'riscv64'
+        with:
+          python-version: '3.11 - 3.15'
+          update-environment: false
+          mirror: https://raw.githubusercontent.com/riseproject-dev/python-versions/refs/heads/main/
+
+      - uses: pypa/cibuildwheel@v4.4.0
         with:
           package-dir: sdist
+          python-path: ${{ steps.py.outputs.python-path }}
         env:
           CIBW_ARCHS: ${{ matrix.arch }}
           CIBW_ARCHS_MACOS: native
