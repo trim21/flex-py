@@ -40,7 +40,6 @@ jobs:
       - name: Build clean derived branch and force-push
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: ${{ github.event.pull_request.title }}
         run: |
           set -euo pipefail
           BRANCH="ci-renovatebot-${HEAD_REF#renovate/}"
@@ -49,6 +48,10 @@ jobs:
             -H "Accept: application/vnd.github.raw+json" \
             "repos/${{ github.repository }}/contents/flex.json?ref=${{ github.event.pull_request.head.sha }}" \
             > flex.json
+
+          VERSION=$(python3 -c 'import json; print(json.load(open("flex.json"))["version"])')
+          TITLE="chore(deps): update dependency westes/flex to v${VERSION}"
+          echo "TITLE=$TITLE" >> "$GITHUB_ENV"
 
           python3 scripts/sync_version.py --reset-build
           uv lock
@@ -65,7 +68,6 @@ jobs:
       - name: Create or update derived pull request
         env:
           GH_TOKEN: ${{ github.token }}
-          TITLE: ${{ github.event.pull_request.title }}
           BODY: |
             Derived from ${{ github.event.pull_request.html_url }}, rebuilt from latest master plus its `flex.json` change, with `pyproject.toml` build number reset to 0.
 
